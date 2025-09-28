@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Student Organiser</title>
+<style>
+  /* Modern, slick theme */
+  :root{
+    --bg: linear-gradient(135deg,#f8fafc 0%, #eef2ff 100%);
+    --fg: #0f172a;
+    --muted:#64748b;
+    --brand:#6366f1; /* indigo */
+    --brand-2:#22c55e; /* green accent */
+    --card: rgba(255,255,255,0.7);
+    --chip: rgba(99,102,241,0.1);
+    --border:#e5e7eb;
+    --danger:#e11d48;
+    --warn:#f59e0b;
+    --ok:#10b981;
+    --p1:#7c3aed; /* deep purple */
+    --p3:#0ea5e9; /* teal-ish blue */
+    --p5:#94a3b8; /* grey */
+    --shadow: 0 10px 25px rgba(2,6,23,0.08);
+    --glass: blur(10px);
+  }
+  [data-theme="dark"]{
+    --bg: radial-gradient(circle at 10% 10%, #0b1220 0%, #0a0f1c 40%, #070c18 100%);
+    --fg:#e5e7eb;
+    --muted:#9aa4b2;
+    --brand:#8b5cf6;
+    --brand-2:#22c55e;
+    --card: rgba(13,18,29,0.7);
+    --chip: rgba(139,92,246,0.15);
+    --border:#1f2937;
+    --danger:#fb7185;
+    --warn:#fbbf24;
+    --ok:#34d399;
+    --p1:#a78bfa;
+    --p3:#5eead4;
+    --p5:#6b7280;
+    --shadow: 0 10px 25px rgba(0,0,0,0.35);
+    --glass: blur(12px);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    background:var(--bg);
+    color:var(--fg);
+  }
+  header{
+    display:flex; align-items:center; gap:12px;
+    padding:14px 16px; border-bottom:1px solid var(--border);
+    position:sticky; top:0; backdrop-filter: var(--glass); background: var(--card);
+    z-index:5; box-shadow: var(--shadow);
+  }
+  header h1{font-size:18px; margin:0; font-weight:800; letter-spacing:0.02em;}
+  .spacer{flex:1}
+  .btn, button{
+    appearance:none; border:1px solid var(--border); background:var(--card); color:var(--fg);
+    padding:10px 12px; border-radius:12px; cursor:pointer; font-size:14px; transition: transform .06s ease, box-shadow .15s ease, background .15s;
+    box-shadow: var(--shadow);
+  }
+  .btn:hover{ transform: translateY(-1px); }
+  .btn.primary{ background: linear-gradient(135deg, var(--brand), #4338ca); color:white; border-color:transparent;}
+  .btn.success{ background: linear-gradient(135deg, var(--brand-2), #16a34a); color:white; border-color:transparent;}
+  .btn.ghost{ background:transparent; box-shadow:none;}
+  .btn.icon{ padding:8px 10px;}
+  .badge{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--chip); border:1px solid var(--border); font-size:12px;}
+  .pill{ padding:2px 8px; border-radius:999px; color:white; font-size:12px; font-weight:700; }
+  .pill.p1{ background:var(--p1);} .pill.p3{ background:var(--p3);} .pill.p5{ background:var(--p5);}
+  .container{
+    display:grid; grid-template-columns: 400px 1fr; gap:16px; padding:16px;
+  }
+  @media (max-width: 1100px){
+    .container{ grid-template-columns:1fr; }
+  }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:18px; padding:14px; backdrop-filter: var(--glass); box-shadow: var(--shadow); }
+  .tabs{ display:flex; gap:8px; margin-bottom:10px;}
+  .tabs button{ border-radius:999px; }
+  .tabs button[aria-selected="true"]{ background:linear-gradient(135deg, var(--brand), #4338ca); color:white; border-color:transparent;}
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  label{font-size:12px; color:var(--muted); display:block; margin-bottom:6px;}
+  input[type="text"], input[type="datetime-local"], input[type="date"], input[type="time"], textarea, select, input[type="number"]{
+    width:100%; padding:12px; background:rgba(255,255,255,0.35); border:1px solid var(--border); border-radius:12px; color:var(--fg);
+    outline:none; transition:border .12s, background .12s;
+  }
+  [data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select{
+    background:rgba(15,20,32,0.45);
+  }
+  input:focus, textarea:focus, select:focus{ border-color: var(--brand); background: rgba(99,102,241,0.06); }
+  textarea{ min-height:80px; resize:vertical;}
+  .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .section-title{ display:flex; align-items:center; justify-content:space-between; margin:8px 2px 10px; }
+  .section-title h3{ font-size:13px; margin:0; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); }
+  /* Calendar */
+  .calendar{ overflow:auto; }
+  .calendar-header{ display:flex; gap:8px; align-items:center; margin-bottom:8px;}
+  .calendar-grid{ display:grid; grid-template-columns: repeat(7, 1fr); border:1px solid var(--border); border-radius:16px; overflow:hidden;}
+  .cal-col{ border-left:1px solid var(--border); min-height:200px; background: rgba(255,255,255,0.35); }
+  [data-theme="dark"] .cal-col{ background: rgba(0,0,0,0.15); }
+  .cal-col:first-child{ border-left:0;}
+  .cal-head{ background:linear-gradient(135deg, rgba(99,102,241,0.12), rgba(99,102,241,0.02)); border-bottom:1px solid var(--border); padding:10px; font-weight:700;}
+  .cal-day{ padding:10px; display:flex; flex-direction:column; gap:8px;}
+  .cal-item{
+    border:1px solid var(--border);
+    border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; gap:8px; background: rgba(255,255,255,0.5); backdrop-filter: var(--glass);
+    box-shadow: var(--shadow);
+  }
+  [data-theme="dark"] .cal-item{ background: rgba(15,20,32,0.35); }
+  .cal-item.dim{ opacity:0.45; }
+  .cal-item.completed{ opacity:0.6; text-decoration: line-through; }
+  .countdown{ font-weight:800; letter-spacing:0.02em; }
+  .cd-green{ color: var(--ok); }
+  .cd-amber{ color: var(--warn); }
+  .cd-red{ color: var(--danger); }
+  .cd-overdue{ color: var(--danger); }
+  /* Lists */
+  .lists{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; grid-column: 1 / -1; }
+  @media (max-width: 1200px){ .lists{ grid-template-columns:1fr; } }
+  .list{ display:flex; flex-direction:column; gap:10px; }
+  .task-card, .event-card{ border:1px solid var(--border); border-radius:16px; padding:12px; display:flex; gap:12px; align-items:flex-start; background: rgba(255,255,255,0.5); backdrop-filter: var(--glass); box-shadow: var(--shadow);}
+  [data-theme="dark"] .task-card, [data-theme="dark"] .event-card{ background: rgba(15,20,32,0.35); }
+  .task-card .grow, .event-card .grow{ flex:1; }
+  .muted{ color:var(--muted); font-size:12px; }
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .sr-only{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;}
+  /* Modal */
+  dialog{ border:none; border-radius:16px; padding:0; background:var(--card); color:var(--fg); box-shadow: var(--shadow); }
+  dialog .dialog-body{ padding:16px; }
+  dialog::backdrop{ background: rgba(0,0,0,0.4); }
+  .switch{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .switch input{ display:none; }
+  .switch .track{ width:44px; height:24px; border-radius:999px; background:var(--border); position:relative; }
+  .switch .thumb{ position:absolute; width:18px; height:18px; top:3px; left:3px; border-radius:50%; background:var(--fg); transition: left .15s; }
+  .switch input:checked + .track .thumb{ left:23px; }
+  .small{ font-size:12px; }
+  /* Half-page lists with scroll */
+  .lists > .card{ max-height:50vh; overflow:auto; }
+  /* Toasts */
+  #toast { position: fixed; right: 16px; bottom: 16px; display:flex; flex-direction:column; gap:10px; z-index: 9999;}
+  .toast { background: var(--card); border:1px solid var(--border); padding:12px; border-radius:12px; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<header>
+  <h1 aria-label="Student Organiser">Student Organiser</h1>
+  <span class="badge" id="todayBadge" aria-live="polite"></span>
+  <div class="spacer"></div>
+  <button class="btn" id="notifyBtn" title="Enable day-of notifications" aria-label="Enable notifications">🔔 Notifications</button>
+  <button class="btn" id="undoBtn" title="Undo last action" aria-label="Undo last action">↩︎ Undo</button>
+  <button class="btn" id="exportBtn" aria-label="Export data">Export</button>
+  <label class="btn ghost switch" title="Toggle dark mode" aria-label="Toggle dark mode">
+    <input type="checkbox" id="darkToggle" />
+    <span class="track"><span class="thumb"></span></span><span class="small">Dark</span>
+  </label>
+  <button class="btn" id="settingsBtn" aria-haspopup="dialog">Settings</button>
+  <input type="file" id="importInput" accept="application/json" class="sr-only" />
+  <button class="btn primary" id="importBtn" aria-label="Import data">Import</button>
+</header>
+
+<main class="container" id="app" aria-live="polite">
+  <!-- LEFT: forms + filters -->
+  <section class="card" id="leftPane">
+    <div class="tabs" role="tablist" aria-label="Add items">
+      <button role="tab" id="tabHomework" aria-selected="true">Add Homework</button>
+      <button role="tab" id="tabEvent" aria-selected="false">Add Event</button>
+    </div>
+
+    <form id="formHomework" novalidate>
+      <div class="grid-2">
+        <div><label>Subject
+          <select id="hwSubject" required>
+            <option value="">Select</option>
+            <option>Art</option>
+<option>BST Explore</option>
+<option>Business</option>
+<option>Comp. Sci.</option>
+<option>Core PE</option>
+<option>Drama</option>
+<option>Economics</option>
+<option>English</option>
+<option>ESS</option>
+<option>EVI</option>
+<option>French</option>
+<option>Geography</option>
+<option>History</option>
+<option>Japanese</option>
+<option>Mandarin</option>
+<option>Maths</option>
+<option>Music</option>
+<option>Psychology</option>
+<option>Science</option>
+<option>SEHS</option>
+<option>Spanish</option>
+          </select>
+        </label></div>
+        <div><label>Type
+          <select id="hwType" required>
+            <option value="">Select</option>
+            <option>Homework</option><option>Reading</option><option>Project</option>
+            <option>Assessment</option><option>Presentation</option><option>Short Test</option><option>Lab Report</option>
+          </select>
+        </label></div>
+      </div>
+      <div><label>Assignment<textarea id="hwAssignment" required placeholder="Describe the task"></textarea></label></div>
+      <div class="grid-2">
+        <div><label>Due date<input type="date" id="hwDueDate" required></label></div>
+        <div><label>Priority
+          <select id="hwPriorityLevel" required>
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </label></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Estimated mins (optional)<input type="number" id="hwMins" min="0" step="5" placeholder="e.g., 45"></label></div>
+        <div style="display:flex; align-items:flex-end; justify-content:flex-end">
+          <button class="btn primary" id="addHomeworkBtn" type="submit">➕ Add Homework</button>
+        </div>
+      </div>
+    </form>
+
+    <form id="formEvent" class="sr-only" novalidate>
+      <div class="grid-2">
+        <div><label>Title<input type="text" id="evTitle" required placeholder="e.g., Basketball Club"></label></div>
+        <div><label>Category
+          <select id="evCategory" required>
+            <option value="">Select</option>
+            <option>Club</option><option>Meeting</option><option>Exam</option><option>Reminder</option><option>Other</option>
+          </select>
+        </label></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Start<input type="datetime-local" id="evStart" required></label></div>
+        <div><label>End (optional)<input type="datetime-local" id="evEnd"></label></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Repeats
+          <select id="evRepeat">
+            <option value="NONE" selected>Does not repeat</option>
+            <option value="DAILY">Every day</option>
+            <option value="WEEKLY">Every week</option>
+            <option value="FORTNIGHTLY">Every 2 weeks</option>
+            <option value="MONTHLY">Monthly</option>
+          </select>
+        </label></div>
+        <div><label>Repeat until (optional)<input type="date" id="evRepeatUntil"></label></div>
+      </div>
+      <div><label>Notes (optional)<textarea id="evNotes" placeholder="Details"></textarea></label></div>
+      <div style="display:flex; align-items:flex-end; justify-content:flex-end">
+        <button class="btn primary" id="addEventBtn" type="submit">➕ Add Event</button>
+      </div>
+    </form>
+
+    <div class="section-title"><h3>Filters</h3><div class="row"><label class="switch small"><input type="checkbox" id="filterAffectsCal" checked><span class="track"><span class="thumb"></span></span><span>Filter affects calendar</span></label><button class="btn icon" id="clearFilters">Clear</button></div></div>
+    <div class="grid-2">
+      <div><label>Subject<select id="fSubject"><option value="">All</option><option>Art</option>
+<option>BST Explore</option>
+<option>Business</option>
+<option>Comp. Sci.</option>
+<option>Core PE</option>
+<option>Drama</option>
+<option>Economics</option>
+<option>English</option>
+<option>ESS</option>
+<option>EVI</option>
+<option>French</option>
+<option>Geography</option>
+<option>History</option>
+<option>Japanese</option>
+<option>Mandarin</option>
+<option>Maths</option>
+<option>Music</option>
+<option>Psychology</option>
+<option>Science</option>
+<option>SEHS</option>
+<option>Spanish</option></select></label></div>
+      <div><label>Type<select id="fType"><option value="">All</option>
+        <option>Homework</option><option>Reading</option><option>Project</option><option>Assessment</option><option>Presentation</option><option>Short Test</option><option>Lab Report</option>
+        <option>Club</option><option>Meeting</option><option>Exam</option><option>Reminder</option><option>Other</option>
+      </select></label></div>
+    </div>
+    <div class="grid-2">
+      <div><label>Status<select id="fStatus"><option value="">All</option><option>open</option><option>completed</option></select></label></div>
+      <div><label>Priority<select id="fPriority"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option></select></label></div>
+    </div>
+    <div><label>Search<input type="text" id="fQuery" placeholder="Search subject, title, notes, assignment"></label></div>
+  </section>
+
+  <!-- RIGHT: calendar -->
+  <section class="card calendar" id="rightPane">
+    <div class="calendar-header">
+      <button class="btn icon" id="prevWeekBtn" aria-label="Previous week">◀</button>
+      <button class="btn" id="thisWeekBtn" aria-label="Jump to this week">This week</button>
+      <button class="btn icon" id="nextWeekBtn" aria-label="Next week">▶</button>
+      <div class="spacer"></div>
+      <div id="weekTitle" class="badge"></div>
+    </div>
+    <div class="calendar-grid" id="calendarGrid" aria-label="Weekly calendar"></div>
+  </section>
+
+  <!-- BOTTOM: Lists -->
+  <section class="lists" id="listsPane" aria-label="Lists">
+    <div class="card">
+      <div class="section-title"><h3>My Tasks</h3></div>
+      <div class="list" id="taskList"></div>
+    </div>
+    <div class="card">
+      <div class="section-title"><h3>My Events</h3>
+        <div class="row small">
+          <label class="switch"><input type="checkbox" id="showPastEvents"><span class="track"><span class="thumb"></span></span><span>Show past</span></label>
+        </div>
+      </div>
+      <div class="list" id="eventList"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" aria-live="polite"></div>
+
+<!-- Settings dialog -->
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="dialog-body">
+    <div class="section-title"><h3 id="settingsTitle">Settings</h3><button class="btn icon" onclick="document.getElementById('settingsDialog').close()">✖</button></div>
+    <div class="grid-2">
+      <label>Week start
+        <select id="setWeekStart">
+          <option value="1">Monday</option>
+          <option value="0">Sunday</option>
+        </select>
+      </label>
+      <label>Time format
+        <select id="setTimeFmt">
+          <option value="24">24h</option>
+          <option value="12">12h</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Countdown detail
+        <select id="setCountdownDetail">
+          <option value="dhm">Days + Hours + Minutes</option>
+          <option value="d">Days only</option>
+        </select>
+      </label>
+      <label>Notify at (HH:MM)
+        <input type="time" id="setNotifyTime" value="08:00">
+      </label>
+    </div>
+    <div class="grid-2">
+      <label>Subject colours (auto)
+        <input type="text" id="setSubjectColor" placeholder="e.g., Maths=#0ea5e9, English=#ef4444 (comma separated)">
+      </label>
+      <label class="switch"><input type="checkbox" id="setNotifyEnabled"><span class="track"><span class="thumb"></span></span><span>Enable notifications</span></label>
+    </div>
+    <div class="row" style="justify-content:space-between; margin-top:12px;">
+      <button class="btn" id="clearDataBtn">Reset all data</button>
+      <div class="row">
+        <button class="btn success" id="saveSettingsBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+
+  /*** Utilities ***/
+  const qs = (s, el=document)=>el.querySelector(s);
+  const qsa = (s, el=document)=>Array.from(el.querySelectorAll(s));
+  const uuid = ()=>crypto.randomUUID ? crypto.randomUUID() : 'id-'+Math.random().toString(36).slice(2);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Tokyo';
+
+  const LS_TASKS = 'bst_tasks_v1';
+  const LS_EVENTS = 'bst_events_v1';
+  const LS_PREFS  = 'bst_ui_prefs_v1';
+  const LS_NOTIFY_SENT = 'bst_notify_sent_day_v1'; // store e.g., '2025-09-28'
+
+  /*** State ***/
+  let tasks = load(LS_TASKS, []);
+  let events = load(LS_EVENTS, []);
+  let prefs  = load(LS_PREFS, {
+    theme:'light',
+    weekStart:1, // Monday
+    timeFmt:24,
+    countdownDetail:'dhm',
+    subjectColors: {},
+    filterAffectsCal:true,
+    notifyEnabled:false,
+    notifyTime:"08:00"
+  });
+  let ui = {
+    activeTab:'homework',
+    weekOffset:0,
+    lastAction:null, // {type, payload}
+    filters:{
+      subject:'', type:'', status:'', priority:'', query:''
+    },
+    showPastEvents:false,
+  };
+
+  // Priority mapping helpers
+  const PRI_LABEL_TO_NUM = { "High":1, "Medium":3, "Low":5 };
+  const PRI_NUM_TO_LABEL = (n)=> n<=1 ? "High" : (n<=3 ? "Medium" : "Low");
+  const PRI_NUM_TO_PILL = (n)=> n<=1 ? "p1" : (n<=3 ? "p3" : "p5");
+
+  // Apply theme
+  document.documentElement.setAttribute('data-theme', prefs.theme === 'dark' ? 'dark' : 'light');
+  qs('#darkToggle').checked = prefs.theme === 'dark';
+
+  // Today badge
+  const todayBadge = qs('#todayBadge');
+  function updateTodayBadge(){
+    const now = new Date();
+    todayBadge.textContent = now.toLocaleString('en-GB', { timeZone: tz, weekday:'short', year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12: prefs.timeFmt===12 });
+  }
+  updateTodayBadge();
+  setInterval(updateTodayBadge, 60000);
+
+  /*** Storage helpers ***/
+  function load(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ console.warn('load failed', e); return fallback; }
+  }
+  function save(key, val){
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+  function persistAll(){
+    save(LS_TASKS, tasks);
+    save(LS_EVENTS, events);
+    save(LS_PREFS, prefs);
+  }
+
+  /*** Formatting ***/
+  const fmtDate = (d)=>{
+    const dt = (d instanceof Date)? d : new Date(d);
+    return dt.toLocaleDateString('en-GB', { timeZone: tz });
+  };
+  const fmtTime = (d)=>{
+    const dt = (d instanceof Date)? d : new Date(d);
+    if(prefs.timeFmt===12){
+      return dt.toLocaleTimeString('en-GB', { timeZone: tz, hour:'numeric', minute:'2-digit', hour12:true });
+    }
+    return dt.toLocaleTimeString('en-GB', { timeZone: tz, hour:'2-digit', minute:'2-digit', hour12:false });
+  };
+  const fmtDateTime = (d)=> `${fmtDate(d)} ${fmtTime(d)}`;
+
+  /*** Filters ***/
+  function applyFiltersToItem(item, isTask){
+    const f = ui.filters;
+    if(f.subject){
+      if(isTask){
+        if((item.subject || '').toLowerCase() !== f.subject.toLowerCase()) return false;
+      }else{
+        const cat = (item.category || '').toLowerCase();
+        const title = (item.title || '').toLowerCase();
+        if(cat !== f.subject.toLowerCase() && title !== f.subject.toLowerCase()) return false;
+      }
+    }
+    if(f.type){
+      if(isTask){
+        if((item.type || '').toLowerCase() !== f.type.toLowerCase()) return false;
+      }else{
+        if((item.category || '').toLowerCase() !== f.type.toLowerCase()) return false;
+      }
+    }
+    if(f.status){
+      if(isTask && (item.status !== f.status)) return false;
+      if(!isTask && f.status){
+        if(f.status) return false;
+      }
+    }
+    if(f.priority){
+      if(isTask){
+        const lab = PRI_NUM_TO_LABEL(item.priority);
+        if(lab !== f.priority) return false;
+      }
+    }
+    if(f.query){
+      const q = f.query.toLowerCase();
+      if(isTask){
+        const hay = [item.subject,item.type,item.assignment].join(' ').toLowerCase();
+        if(!hay.includes(q)) return false;
+      }else{
+        const hay = [item.title,item.category,item.notes||''].join(' ').toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+    }
+    return true;
+  }
+
+  /*** Calendar helpers ***/
+  function startOfWeek(date, weekStart){
+    const d = new Date(date);
+    const day = (d.getDay()+7 - weekStart)%7;
+    d.setDate(d.getDate()-day);
+    d.setHours(0,0,0,0);
+    return d;
+  }
+  function addDays(date, num){
+    const d = new Date(date);
+    d.setDate(d.getDate()+num);
+    return d;
+  }
+  function addMonths(date, num){
+    const d = new Date(date);
+    d.setMonth(d.getMonth()+num);
+    return d;
+  }
+  function isSameDay(a,b){
+    const da = new Date(a), db = new Date(b);
+    return da.getFullYear()===db.getFullYear() && da.getMonth()===db.getMonth() && da.getDate()===db.getDate();
+  }
+
+  /*** Countdown ***/
+  function diffParts(to){
+    const now = new Date();
+    const ms = new Date(to) - now;
+    const overdue = ms < 0;
+    const abs = Math.abs(ms);
+    const days = Math.floor(abs/86400000);
+    const hours = Math.floor((abs%86400000)/3600000);
+    const mins  = Math.floor((abs%3600000)/60000);
+    return {overdue, days, hours, mins, ms};
+  }
+  function countdownClass(to){
+    const {overdue, ms} = diffParts(to);
+    if(overdue) return 'cd-overdue';
+    const h48 = 48*3600000, h72 = 72*3600000;
+    if(ms <= h48) return 'cd-red';
+    if(ms <= h72) return 'cd-amber';
+    return 'cd-green';
+  }
+  function countdownLabel(to){
+    const d = diffParts(to);
+    if(d.overdue){
+      if(prefs.countdownDetail==='d'){
+        return `⚠️ Overdue by ${d.days}d`;
+      }
+      return `⚠️ Overdue by ${d.days}d ${d.hours}h ${d.mins}m`;
+    }else{
+      if(prefs.countdownDetail==='d'){
+        return `${d.days}d left`;
+      }
+      return `${d.days}d ${d.hours}h ${d.mins}m left`;
+    }
+  }
+
+  /*** Subject colors ***/
+  function colorForSubject(subj){
+    const map = prefs.subjectColors || {};
+    if(map[subj]) return map[subj];
+    let h = 0;
+    for(let i=0;i<subj.length;i++){ h = (h*31 + subj.charCodeAt(i))>>>0; }
+    const hue = h % 360;
+    const col = `hsl(${hue} 70% 45%)`;
+    map[subj] = col;
+    prefs.subjectColors = map;
+    save(LS_PREFS, prefs);
+    return col;
+  }
+
+  /*** Recurrence expansion ***/
+  function expandEventOccurrences(e, rangeStart, rangeEnd){
+    // Returns array of Date objects for each occurrence start within [rangeStart, rangeEnd]
+    const out = [];
+    const base = new Date(e.dateTimeStart);
+    const until = e.recurrence?.until ? new Date(e.recurrence.until) : null;
+    const freq = e.recurrence?.freq || 'NONE';
+    function within(d){
+      return d >= rangeStart && d <= rangeEnd && (!until || d <= until);
+    }
+    if(within(base)) out.push(new Date(base));
+    if(freq === 'NONE') return out;
+    let cursor = new Date(base);
+    while(true){
+      if(freq==='DAILY'){ cursor = addDays(cursor, 1); }
+      else if(freq==='WEEKLY'){ cursor = addDays(cursor, 7); }
+      else if(freq==='FORTNIGHTLY'){ cursor = addDays(cursor, 14); }
+      else if(freq==='MONTHLY'){ cursor = addMonths(cursor, 1); }
+      else break;
+      if(cursor > rangeEnd) break;
+      if(until && cursor > until) break;
+      if(within(cursor)) out.push(new Date(cursor));
+      // Safety to prevent infinite loops
+      if(out.length > 500) break;
+    }
+    return out;
+  }
+
+  /*** Rendering ***/
+  function renderCalendar(){
+    const grid = qs('#calendarGrid');
+    grid.innerHTML='';
+    const base = startOfWeek(new Date(), prefs.weekStart);
+    const weekStartDate = addDays(base, ui.weekOffset*7);
+    const weekEndDate = addDays(weekStartDate, 6);
+    const titleStart = fmtDate(weekStartDate);
+    const titleEnd = fmtDate(weekEndDate);
+    qs('#weekTitle').textContent = `Week: ${titleStart} – ${titleEnd}`;
+
+    const filterCalendar = prefs.filterAffectsCal && qs('#filterAffectsCal').checked;
+    for(let col=0; col<7; col++){
+      const day = addDays(weekStartDate, col);
+      const colEl = document.createElement('div');
+      colEl.className='cal-col';
+
+      const head = document.createElement('div');
+      head.className='cal-head';
+      head.textContent = day.toLocaleDateString('en-GB',{ weekday:'short', day:'2-digit', month:'short'});
+      colEl.appendChild(head);
+
+      const body = document.createElement('div');
+      body.className='cal-day';
+      colEl.appendChild(body);
+
+      // Tasks due this day
+      const dayTasks = tasks.slice().sort(taskSort).filter(t=> isSameDay(t.dueDateTime, day));
+      for(const t of dayTasks){
+        const dim = filterCalendar && !applyFiltersToItem(t, true);
+        body.appendChild(renderCalTask(t, dim));
+      }
+
+      // Events (expand recurrences)
+      const dayEvents = [];
+      for(const e of events){
+        const occs = expandEventOccurrences(e, weekStartDate, weekEndDate);
+        occs.forEach(occ=>{
+          if(isSameDay(occ, day)){
+            dayEvents.push({ e, occ });
+          }
+        });
+      }
+      dayEvents.sort((a,b)=> new Date(a.occ)-new Date(b.occ));
+      for(const {e, occ} of dayEvents){
+        const dim = filterCalendar && !applyFiltersToItem(e, false);
+        body.appendChild(renderCalEvent(e, dim, occ));
+      }
+
+      grid.appendChild(colEl);
+    }
+  }
+
+  function renderCalTask(t, dim){
+    const el = document.createElement('div');
+    el.className = 'cal-item' + (dim ? ' dim' : '') + (t.status==='completed' ? ' completed' : '');
+    el.dataset.id = t.id;
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between; gap:8px;">
+        <span class="badge" style="border-left:6px solid ${colorForSubject(t.subject)}">${escapeHtml(t.subject)}</span>
+        <span class="pill ${PRI_NUM_TO_PILL(t.priority)}" title="Priority">${PRI_NUM_TO_LABEL(t.priority)}</span>
+      </div>
+      <div class="chips">
+        <span class="badge">${escapeHtml(t.type)}</span>
+        <span class="countdown ${countdownClass(t.dueDateTime)}">${countdownLabel(t.dueDateTime)}</span>
+      </div>
+      <div>${escapeHtml(t.assignment)}</div>
+      <div class="row" style="justify-content:flex-end; gap:6px;">
+        <label class="btn small"><input type="checkbox" ${t.status==='completed'?'checked':''} data-action="toggleComplete" data-id="${t.id}"> Complete</label>
+        <button class="btn small" data-action="focusTask" data-id="${t.id}">Focus</button>
+      </div>
+    `;
+    return el;
+  }
+
+  function renderCalEvent(e, dim, occDateOverride){
+    const el = document.createElement('div');
+    el.className = 'cal-item' + (dim ? ' dim' : '');
+    el.dataset.id = e.id;
+    const st = occDateOverride ? new Date(occDateOverride) : new Date(e.dateTimeStart);
+    const time = fmtTime(st);
+    el.innerHTML = `
+      <div class="row" style="justify-content:space-between; gap:8px;">
+        <span class="badge" style="border-left:6px solid ${colorForSubject(e.title||e.category)}">${escapeHtml(e.title)}</span>
+        <span class="badge">${escapeHtml(e.category)}</span>
+      </div>
+      <div class="chips">
+        <span class="badge">${escapeHtml(time)}</span>
+        ${e.recurrence && e.recurrence.freq !== 'NONE' ? `<span class="badge">Repeats</span>` : ''}
+      </div>
+      ${e.notes ? `<div class="muted">${escapeHtml(e.notes)}</div>` : ''}
+      <div class="row" style="justify-content:flex-end; gap:6px;">
+        <button class="btn small" data-action="focusEvent" data-id="${e.id}">Focus</button>
+      </div>
+    `;
+    return el;
+  }
+
+  function taskSort(a,b){
+    const pa = Number(a.priority)||5, pb = Number(b.priority)||5;
+    if(pa!==pb) return pa-pb;
+    return new Date(a.dueDateTime) - new Date(b.dueDateTime);
+  }
+  function evSort(a,b){
+    return new Date(a.dateTimeStart) - new Date(b.dateTimeStart);
+  }
+
+  function renderLists(){
+    const tList = qs('#taskList'); tList.innerHTML='';
+    tasks.filter(t=>t.status==='open').sort(taskSort).forEach(t=>{
+      tList.appendChild(renderTaskCard(t));
+    });
+    const eList = qs('#eventList'); eList.innerHTML='';
+    const now = new Date();
+    const showPast = ui.showPastEvents = qs('#showPastEvents').checked;
+    events.sort(evSort).filter(e => showPast || new Date(e.dateTimeStart)>= startOfWeek(now, prefs.weekStart)).forEach(e=>{
+      eList.appendChild(renderEventCard(e));
+    });
+  }
+
+  function renderTaskCard(t){
+    const el = document.createElement('div');
+    el.className = 'task-card'; el.dataset.id = t.id;
+    el.innerHTML = `
+      <div style="padding-top:6px;"><input type="checkbox" aria-label="Mark complete" data-action="toggleComplete" ${t.status==='completed'?'checked':''} data-id="${t.id}"></div>
+      <div class="grow">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <span class="badge" style="border-left:6px solid ${colorForSubject(t.subject)}">${escapeHtml(t.subject)}</span>
+            <span class="badge">${escapeHtml(t.type)}</span>
+            <span class="pill ${PRI_NUM_TO_PILL(t.priority)}">${PRI_NUM_TO_LABEL(t.priority)}</span>
+          </div>
+          <div class="row">
+            <span class="badge ${countdownClass(t.dueDateTime)}">${countdownLabel(t.dueDateTime)}</span>
+          </div>
+        </div>
+        <div style="margin-top:6px;">${escapeHtml(t.assignment)}</div>
+        <div class="muted" style="margin-top:4px;">Due: ${fmtDate(new Date(t.dueDateTime))} ${t.estimatedMins? ' • Est: '+t.estimatedMins+' min' : ''}</div>
+        <div class="actions" style="margin-top:8px;">
+          <button class="btn small" data-action="editTask" data-id="${t.id}">✏️ Edit</button>
+          <button class="btn small" data-action="nudgeUp" data-id="${t.id}">▲ Priority</button>
+          <button class="btn small" data-action="nudgeDown" data-id="${t.id}">▼ Priority</button>
+          <button class="btn small" data-action="deleteTask" data-id="${t.id}">🗑️ Delete</button>
+        </div>
+      </div>
+    `;
+    return el;
+  }
+  function renderEventCard(e){
+    const el = document.createElement('div');
+    el.className = 'event-card'; el.dataset.id = e.id;
+    el.innerHTML = `
+      <div class="grow">
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <span class="badge" style="border-left:6px solid ${colorForSubject(e.title||e.category)}">${escapeHtml(e.title)}</span>
+            <span class="badge">${escapeHtml(e.category)}</span>
+            ${e.recurrence && e.recurrence.freq !== 'NONE' ? `<span class="badge">Repeats</span>` : ''}
+          </div>
+          <div class="row"><span class="badge">${fmtDateTime(e.dateTimeStart)}</span></div>
+        </div>
+        ${e.notes? `<div class="muted" style="margin-top:6px;">${escapeHtml(e.notes)}</div>`:''}
+        <div class="actions" style="margin-top:8px;">
+          <button class="btn small" data-action="editEvent" data-id="${e.id}">✏️ Edit</button>
+          <button class="btn small" data-action="deleteEvent" data-id="${e.id}">🗑️ Delete</button>
+        </div>
+      </div>
+    `;
+    return el;
+  }
+
+  /*** Escape ***/
+  function escapeHtml(str){
+    return String(str||'').replace(/[&<>"']/g, s => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[s]));
+  }
+
+  /*** Actions ***/
+  function addHomework(ev){
+    ev.preventDefault();
+    const subject = qs('#hwSubject').value;
+    const type = qs('#hwType').value;
+    const assignment = qs('#hwAssignment').value.trim();
+    const dueDate = qs('#hwDueDate').value; // date only
+    const priorityLevel = qs('#hwPriorityLevel').value;
+    const estimatedMins = parseInt(qs('#hwMins').value||'0',10) || undefined;
+    if(!subject || !type || !assignment || !dueDate){
+      alert('Please fill all required fields.');
+      return;
+    }
+    const dueStr = dueDate + 'T23:59';
+    const dueDt = new Date(dueStr);
+    const now = new Date();
+    if(isNaN(dueDt.getTime())){
+      alert('Invalid due date.');
+      return;
+    }
+    if(dueDt < now){
+      if(!confirm('Due date is in the past. Add as overdue?')) return;
+    }
+    const dup = tasks.find(t=> t.subject.toLowerCase()===subject.toLowerCase() && t.assignment.toLowerCase()===assignment.toLowerCase() && isSameDay(t.dueDateTime, dueDt));
+    if(dup){
+      if(!confirm('A similar task exists (same subject, assignment, day). Add anyway?')) return;
+    }
+    const t = {
+      id:uuid(), subject, type, assignment,
+      dueDateTime: dueDt.toISOString(),
+      priority: PRI_LABEL_TO_NUM[priorityLevel] || 3,
+      status:'open', createdAt:new Date().toISOString(), completedAt:null
+    };
+    if(estimatedMins) t.estimatedMins = estimatedMins;
+    tasks.push(t);
+    ui.lastAction = { type:'addTask', payload:t };
+    persistAll();
+    renderCalendar();
+    renderLists();
+    (ev.target).reset();
+    qs('#hwPriorityLevel').value = 'Medium';
+  }
+
+  function addEvent(ev){
+    ev.preventDefault();
+    const title = qs('#evTitle').value.trim();
+    const category = qs('#evCategory').value;
+    const start = qs('#evStart').value;
+    const end = qs('#evEnd').value;
+    const repeat = qs('#evRepeat').value;
+    const repeatUntil = qs('#evRepeatUntil').value;
+    const notes = qs('#evNotes').value.trim();
+    if(!title || !category || !start){
+      alert('Please fill all required fields.');
+      return;
+    }
+    const st = new Date(start);
+    const en = end ? new Date(end) : null;
+    if(isNaN(st.getTime())){ alert('Invalid start date/time.'); return; }
+    if(en && en < st){ alert('End must be after start.'); return; }
+    const e = {
+      id:uuid(), title, category, dateTimeStart: st.toISOString(), dateTimeEnd: en? en.toISOString(): null, notes: notes||undefined,
+      recurrence: { freq: repeat || 'NONE', until: repeatUntil ? new Date(repeatUntil+'T23:59').toISOString() : null }
+    };
+    events.push(e);
+    ui.lastAction = { type:'addEvent', payload:e };
+    persistAll();
+    renderCalendar();
+    renderLists();
+    (ev.target).reset();
+    qs('#evRepeat').value = 'NONE';
+  }
+
+  function toggleComplete(id){
+    const t = tasks.find(x=>x.id===id);
+    if(!t) return;
+    t.status = t.status==='completed'? 'open':'completed';
+    t.completedAt = t.status==='completed'? new Date().toISOString() : null;
+    ui.lastAction = { type:'toggleComplete', payload:{ id, to:t.status } };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  function deleteTask(id){
+    const t = tasks.find(x=>x.id===id);
+    if(!t) return;
+    if(!confirm('Delete this task?')) return;
+    tasks = tasks.filter(x=>x.id!==id);
+    ui.lastAction = { type:'deleteTask', payload:t };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+  function deleteEvent(id){
+    const e = events.find(x=>x.id===id);
+    if(!e) return;
+    if(!confirm('Delete this event?')) return;
+    events = events.filter(x=>x.id!==id);
+    ui.lastAction = { type:'deleteEvent', payload:e };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  function editTask(id){
+    const t = tasks.find(x=>x.id===id);
+    if(!t) return;
+    const subject = prompt('Subject (exactly as in the dropdown):', t.subject); if(subject===null) return;
+    const type = prompt('Type (Homework/Reading/Project/Assessment/Presentation/Short Test/Lab Report):', t.type); if(type===null) return;
+    const assignment = prompt('Assignment:', t.assignment); if(assignment===null) return;
+    const dueStr = prompt('Due (YYYY-MM-DD):', t.dueDateTime.slice(0,10)); if(dueStr===null) return;
+    const priorityLab = prompt('Priority (High/Medium/Low):', PRI_NUM_TO_LABEL(t.priority)); if(priorityLab===null) return;
+    const mins = prompt('Estimated mins (optional):', t.estimatedMins||'');
+    const old = JSON.parse(JSON.stringify(t));
+    const dueISO = new Date(dueStr+'T23:59').toISOString();
+    Object.assign(t, {
+      subject: subject.trim(),
+      type: type.trim(),
+      assignment: assignment.trim(),
+      dueDateTime: dueISO,
+      priority: PRI_LABEL_TO_NUM[priorityLab] || 3,
+      estimatedMins: mins? Number(mins): undefined
+    });
+    ui.lastAction = { type:'editTask', payload:{ before:old, after:JSON.parse(JSON.stringify(t)) } };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  function editEvent(id){
+    const e = events.find(x=>x.id===id);
+    if(!e) return;
+    const title = prompt('Title:', e.title); if(title===null) return;
+    const category = prompt('Category (Club/Meeting/Exam/Reminder/Other):', e.category); if(category===null) return;
+    const st = prompt('Start ISO (YYYY-MM-DDTHH:mm):', e.dateTimeStart.slice(0,16)); if(st===null) return;
+    const en = prompt('End ISO (optional):', e.dateTimeEnd? e.dateTimeEnd.slice(0,16) : ''); if(en===null) return;
+    const freq = prompt('Repeat (NONE/DAILY/WEEKLY/FORTNIGHTLY/MONTHLY):', e.recurrence?.freq || 'NONE'); if(freq===null) return;
+    const until = prompt('Repeat until (YYYY-MM-DD or empty):', e.recurrence?.until ? e.recurrence.until.slice(0,10) : ''); if(until===null) return;
+    const notes = prompt('Notes (optional):', e.notes||''); if(notes===null) return;
+    const old = JSON.parse(JSON.stringify(e));
+    Object.assign(e, {
+      title: title.trim(),
+      category: category.trim(),
+      dateTimeStart: (st.includes('T')? new Date(st): new Date(st+'T00:00')).toISOString(),
+      dateTimeEnd: en? (en.includes('T')? new Date(en): new Date(en+'T00:00')).toISOString() : null,
+      recurrence: { freq: (freq||'NONE').toUpperCase(), until: until? new Date(until+'T23:59').toISOString(): null },
+      notes: notes.trim() || undefined
+    });
+    ui.lastAction = { type:'editEvent', payload:{ before:old, after:JSON.parse(JSON.stringify(e)) } };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  function nudgePriority(id, dir){
+    const t = tasks.find(x=>x.id===id); if(!t) return;
+    const levels = [1,3,5];
+    let idx = levels.indexOf(levels.find(v => v=== (t.priority<=1?1:(t.priority<=3?3:5))));
+    if(dir>0){ idx = Math.max(0, idx-1); } else { idx = Math.min(levels.length-1, idx+1); }
+    const before = t.priority;
+    t.priority = levels[idx];
+    ui.lastAction = { type:'nudge', payload:{ id, before, after:t.priority } };
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  function focusTask(id){
+    const el = qs(`.task-card[data-id="${CSS.escape(id)}"]`);
+    if(!el){
+      alert('Task is not in current list (maybe completed).');
+      return;
+    }
+    el.scrollIntoView({ behavior:'smooth', block:'center' });
+    el.style.outline = `2px solid ${getComputedStyle(document.documentElement).getPropertyValue('--brand')}`;
+    setTimeout(()=> el.style.outline='none', 1500);
+  }
+  function focusEvent(id){
+    const el = qs(`.event-card[data-id="${CSS.escape(id)}"]`);
+    if(!el){
+      alert('Event not visible (maybe filtered).');
+      return;
+    }
+    el.scrollIntoView({ behavior:'smooth', block:'center' });
+    el.style.outline = `2px solid ${getComputedStyle(document.documentElement).getPropertyValue('--brand')}`;
+    setTimeout(()=> el.style.outline='none', 1500);
+  }
+
+  /*** Undo ***/
+  function undo(){
+    const a = ui.lastAction;
+    if(!a){ alert('Nothing to undo.'); return; }
+    switch(a.type){
+      case 'addTask': tasks = tasks.filter(t=>t.id!==a.payload.id); break;
+      case 'addEvent': events = events.filter(e=>e.id!==a.payload.id); break;
+      case 'deleteTask': tasks.push(a.payload); break;
+      case 'deleteEvent': events.push(a.payload); break;
+      case 'toggleComplete': {
+        const t = tasks.find(x=>x.id===a.payload.id);
+        if(t){ t.status = a.payload.to==='completed' ? 'open':'completed'; }
+      } break;
+      case 'editTask': {
+        const i = tasks.findIndex(x=>x.id===a.payload.after.id);
+        if(i>-1) tasks[i] = a.payload.before;
+      } break;
+      case 'editEvent': {
+        const i = events.findIndex(x=>x.id===a.payload.after.id);
+        if(i>-1) events[i] = a.payload.before;
+      } break;
+      case 'nudge': {
+        const t = tasks.find(x=>x.id===a.payload.id);
+        if(t){ t.priority = a.payload.before; }
+      } break;
+      default: break;
+    }
+    ui.lastAction = null;
+    persistAll();
+    renderCalendar();
+    renderLists();
+  }
+
+  /*** Export/Import ***/
+  function exportData(){
+    const blob = new Blob([ JSON.stringify({ tasks, events, prefs }, null, 2) ], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bst_organiser_backup.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function importData(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(!confirm('Import data and merge by ID? Existing items with matching IDs will be replaced.')) return;
+        const tMap = new Map(tasks.map(t=>[t.id,t]));
+        for(const t of (data.tasks||[])){ tMap.set(t.id, t); }
+        tasks = Array.from(tMap.values());
+        const eMap = new Map(events.map(e=>[e.id,e]));
+        for(const e of (data.events||[])){ eMap.set(e.id, e); }
+        events = Array.from(eMap.values());
+        prefs = Object.assign({}, prefs, data.prefs||{});
+        persistAll();
+        renderCalendar();
+        renderLists();
+        alert('Import complete.');
+      }catch(err){
+        alert('Import failed: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /*** Settings ***/
+  function openSettings(){
+    qs('#setWeekStart').value = String(prefs.weekStart||1);
+    qs('#setTimeFmt').value = String(prefs.timeFmt||24);
+    qs('#setCountdownDetail').value = prefs.countdownDetail || 'dhm';
+    qs('#setSubjectColor').value = Object.entries(prefs.subjectColors||{}).map(([k,v])=>`${k}=${v}`).join(', ');
+    qs('#setNotifyEnabled').checked = !!prefs.notifyEnabled;
+    qs('#setNotifyTime').value = prefs.notifyTime || "08:00";
+    qs('#settingsDialog').showModal();
+  }
+  function saveSettings(){
+    prefs.weekStart = Number(qs('#setWeekStart').value)||1;
+    prefs.timeFmt = Number(qs('#setTimeFmt').value)||24;
+    prefs.countdownDetail = qs('#setCountdownDetail').value;
+    const sc = qs('#setSubjectColor').value.trim();
+    if(sc){
+      const map = {};
+      sc.split(',').forEach(pair=>{
+        const [k,v] = pair.split('=');
+        if(k && v) map[k.trim()] = v.trim();
+      });
+      prefs.subjectColors = map;
+    }
+    prefs.filterAffectsCal = qs('#filterAffectsCal').checked;
+    prefs.notifyEnabled = qs('#setNotifyEnabled').checked;
+    prefs.notifyTime = qs('#setNotifyTime').value || "08:00";
+    persistAll();
+    renderCalendar();
+    renderLists();
+    qs('#settingsDialog').close();
+  }
+  function clearData(){
+    if(!confirm('This will erase all tasks, events, and preferences. Continue?')) return;
+    tasks=[]; events=[];
+    prefs.subjectColors={};
+    persistAll();
+    renderCalendar();
+    renderLists();
+    alert('All data cleared.');
+  }
+
+  /*** Notifications (while tab is open) ***/
+  function toast(msg){
+    const wrap = qs('#toast');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(()=>{ el.remove(); }, 8000);
+  }
+  function requestNotifications(){
+    if(!('Notification' in window)){
+      alert('Notifications are not supported in this browser.');
+      return;
+    }
+    Notification.requestPermission().then((perm)=>{
+      if(perm==='granted'){
+        prefs.notifyEnabled = true;
+        persistAll();
+        toast('Notifications enabled. I will alert you on the day of tasks/events (while this page is open).');
+        checkAndNotifyToday(true);
+      }else{
+        toast('Notifications permission not granted.');
+      }
+    });
+  }
+  function todayKey(){
+    const now = new Date();
+    const y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,'0'), d = String(now.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+  function parseNotifyTimeToDate(date){
+    const [hh,mm] = (prefs.notifyTime||"08:00").split(':');
+    const dt = new Date(date);
+    dt.setHours(parseInt(hh,10)||8, parseInt(mm,10)||0, 0, 0);
+    return dt;
+  }
+  function checkAndNotifyToday(force=false){
+    if(!prefs.notifyEnabled) return;
+    const sent = localStorage.getItem(LS_NOTIFY_SENT);
+    const key = todayKey();
+    const now = new Date();
+    const notifyAt = parseNotifyTimeToDate(now);
+    const shouldFire = force || (now >= notifyAt && sent !== key);
+    if(!shouldFire) return;
+
+    // Collect today's items
+    const dueTodayTasks = tasks.filter(t=> isSameDay(t.dueDateTime, now) && t.status==='open');
+    const occToday = [];
+    for(const e of events){
+      const occs = expandEventOccurrences(e, parseNotifyTimeToDate(now), parseNotifyTimeToDate(now)); // same day range
+      if(occs.length>0) occToday.push(e);
+    }
+
+    if(dueTodayTasks.length===0 && occToday.length===0){
+      localStorage.setItem(LS_NOTIFY_SENT, key);
+      return;
+    }
+
+    const title = 'Today at a glance';
+    const body = `${dueTodayTasks.length} homework due today • ${occToday.length} event(s) today`;
+    if('Notification' in window && Notification.permission==='granted'){
+      try{ new Notification(title, { body }); }catch(_){ /* ignore */ }
+    }
+    toast(`🔔 ${title}: ${body}`);
+    localStorage.setItem(LS_NOTIFY_SENT, key);
+  }
+  // Poll every minute
+  setInterval(()=> checkAndNotifyToday(false), 60000);
+
+  /*** Countdown updater ***/
+  setInterval(()=>{
+    qsa('.countdown').forEach(el=>{
+      const card = el.closest('[data-id]');
+      const id = card?.dataset.id;
+      let due = null;
+      const t = tasks.find(x=>x.id===id);
+      if(t){ due = t.dueDateTime; }
+      if(due){
+        el.className = 'countdown ' + countdownClass(due);
+        el.textContent = countdownLabel(due);
+      }
+    });
+  }, 60000);
+
+  /*** Keyboard navigation ***/
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='ArrowLeft'){ ui.weekOffset--; renderCalendar(); }
+    if(e.key==='ArrowRight'){ ui.weekOffset++; renderCalendar(); }
+    if(e.key==='Home'){ ui.weekOffset=0; renderCalendar(); }
+  });
+
+  /*** Event delegation ***/
+  document.body.addEventListener('click', (e)=>{
+    const a = e.target.closest('[data-action]');
+    if(!a) return;
+    const id = a.getAttribute('data-id');
+    switch(a.getAttribute('data-action')){
+      case 'toggleComplete': toggleComplete(id); break;
+      case 'deleteTask': deleteTask(id); break;
+      case 'deleteEvent': deleteEvent(id); break;
+      case 'editTask': editTask(id); break;
+      case 'editEvent': editEvent(id); break;
+      case 'nudgeUp': nudgePriority(id, +1); break;
+      case 'nudgeDown': nudgePriority(id, -1); break;
+      case 'focusTask': focusTask(id); break;
+      case 'focusEvent': focusEvent(id); break;
+    }
+  });
+
+  // Tabs
+  qs('#tabHomework').addEventListener('click', ()=>{
+    ui.activeTab='homework';
+    qs('#tabHomework').setAttribute('aria-selected','true');
+    qs('#tabEvent').setAttribute('aria-selected','false');
+    qs('#formHomework').classList.remove('sr-only');
+    qs('#formEvent').classList.add('sr-only');
+  });
+  qs('#tabEvent').addEventListener('click', ()=>{
+    ui.activeTab='event';
+    qs('#tabHomework').setAttribute('aria-selected','false');
+    qs('#tabEvent').setAttribute('aria-selected','true');
+    qs('#formHomework').classList.add('sr-only');
+    qs('#formEvent').classList.remove('sr-only');
+  });
+
+  // Forms
+  qs('#formHomework').addEventListener('submit', addHomework);
+  qs('#formEvent').addEventListener('submit', addEvent);
+
+  // Filters
+  qs('#clearFilters').addEventListener('click', ()=>{
+    ui.filters = { subject:'', type:'', status:'', priority:'', query:'' };
+    qs('#fSubject').value=''; qs('#fType').value=''; qs('#fStatus').value=''; qs('#fPriority').value=''; qs('#fQuery').value='';
+    renderCalendar(); renderLists();
+  });
+  ['fSubject','fType','fStatus','fPriority','fQuery'].forEach(id=>{
+    qs('#'+id).addEventListener('input', ()=>{
+      ui.filters.subject = qs('#fSubject').value;
+      ui.filters.type = qs('#fType').value;
+      ui.filters.status = qs('#fStatus').value;
+      ui.filters.priority = qs('#fPriority').value;
+      ui.filters.query = qs('#fQuery').value.trim();
+      renderCalendar(); renderLists();
+    });
+  });
+  qs('#filterAffectsCal').checked = !!prefs.filterAffectsCal;
+  qs('#filterAffectsCal').addEventListener('change', ()=>{
+    prefs.filterAffectsCal = qs('#filterAffectsCal').checked;
+    save(LS_PREFS, prefs);
+    renderCalendar();
+  });
+
+  // Calendar nav buttons
+  qs('#prevWeekBtn').addEventListener('click', ()=>{ ui.weekOffset--; renderCalendar(); });
+  qs('#nextWeekBtn').addEventListener('click', ()=>{ ui.weekOffset++; renderCalendar(); });
+  qs('#thisWeekBtn').addEventListener('click', ()=>{ ui.weekOffset=0; renderCalendar(); });
+
+  // Past events toggle
+  qs('#showPastEvents').addEventListener('change', ()=> renderLists());
+
+  // Undo
+  qs('#undoBtn').addEventListener('click', undo);
+
+  // Export/Import
+  qs('#exportBtn').addEventListener('click', exportData);
+  qs('#importBtn').addEventListener('click', ()=> qs('#importInput').click());
+  qs('#importInput').addEventListener('change', (e)=>{
+    const file = e.target.files?.[0];
+    if(file) importData(file);
+    e.target.value='';
+  });
+
+  // Settings & theme
+  qs('#settingsBtn').addEventListener('click', openSettings);
+  qs('#saveSettingsBtn').addEventListener('click', saveSettings);
+  qs('#clearDataBtn').addEventListener('click', clearData);
+  qs('#darkToggle').addEventListener('change', (e)=>{
+    prefs.theme = e.target.checked ? 'dark' : 'light';
+    save(LS_PREFS, prefs);
+    document.documentElement.setAttribute('data-theme', e.target.checked ? 'dark' : 'light');
+  });
+
+  // Notification button
+  qs('#notifyBtn').addEventListener('click', requestNotifications);
+
+  /*** Initial render ***/
+  updateTodayBadge();
+  renderCalendar();
+  renderLists();
+  // Try a notification check shortly after load
+  setTimeout(()=> checkAndNotifyToday(false), 1500);
+
+})();
+</script>
+</body>
+</html>
